@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-#  LOGS DOWNLOADER V:0.1.0
+#  LOGS DOWNLOADER V:0.1.2
 #  Bash script for copying logs over to dedicated long term storage
 #
 #  Made by: Moonbear
