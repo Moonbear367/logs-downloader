@@ -7,6 +7,29 @@
 #  Last patch: 17/12/2026
 
 
+#===============================================================#
+#  USER LOG FORMATING, SCRIPT LOGGING, PASSIVE ERROR DETECTION  #
+#===============================================================#
+
+
+#Log text formating
+log() {
+  local log_level=$1
+  local log_msg=$2
+  echo "$(date '+%Y-%m-%d %H:%M:%S') [$log_level] $log_msg"
+}
+
+#script logging & error detection
+exec &> >(tee -a /var/log/log-downloader.log)
+set -euo pipefail
+trap 'ec=$?; log "FATAL" "Stopping script: code $ec"; exit "$ec"' ERR
+
+#ensures that the script is ran as sudo or root
+if [ "$EUID" -ne 0 ]; then
+  echo "Please run using sudo or as root"; exit 1
+fi
+
+
 #============================#
 #  COPYING DOCKER LOG FILES  #
 #============================#
