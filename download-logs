@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#
+#  LOGS DOWNLOADER V:0.1.0
+#  Bash script for copying logs over to dedicated long term storage
+#
+#  Made by: Moonbear
+#  Last patch: 17/12/2026
+
+
+#============================#
+#  COPYING DOCKER LOG FILES  #
+#============================#
+
+
+if systemctl is-active --quiet docker; then
+  mapfile -t contaner_ids < <(docker ps -a --format "{{.ID}}")
+
+  if [ -d /mnt/data/analytical/logs ]; then
+    for contaner_id in "${contaner_ids[@]}"; do
+      docker logs -t "$contaner_id" > /mnt/data/analytical/logs/"${contaner_id}".log 2>&1
+    done
+
+  elif [ -d /srv/mergerfs/datapool1/Data/analytical/logs ]; then
+    for contaner_id in "${contaner_ids[@]}"; do
+      docker logs -t "$contaner_id" > /srv/mergerfs/datapool1/Data/analytical/logs/"${contaner_id}".log 2>&1
+    done
+
+  else
+    log "WARN" "Log save directory not found"
+  fi
+else
+  log "INFO" "No docker contaners detected"
+fi
+
+
+#===============================#
+#  COPYING CUSTOM BASH SCRIPTS  #
+#===============================#
+
+
+log "INFO" "Script Completed"
+
