@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-#  LOGS DOWNLOADER V:0.1.2
+#  LOGS DOWNLOADER V:0.2.1
 #  Bash script for copying logs over to dedicated long term storage
 #
 #  Made by: Moonbear
@@ -30,36 +30,64 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 
+log "INFO" "Starting log-downloader script"
 #============================#
 #  COPYING DOCKER LOG FILES  #
 #============================#
+log "INFO" "Checking for docker contaners"
 
 
 if systemctl is-active --quiet docker; then
+  log "DEBUG" "Docker found"
   mapfile -t contaner_ids < <(docker ps -a --format "{{.ID}}")
+    log "INFO" "There is: ${#contaner_ids[@]} contaners detected, now copying log files..."
 
   if [ -d /mnt/data/analytical/logs ]; then
+    log "DEBUG" "Running on remote host, copying to file share"
     for contaner_id in "${contaner_ids[@]}"; do
-      docker logs -t "$contaner_id" > /mnt/data/analytical/logs/"${contaner_id}".log 2>&1
+      log "INFO" "Copying contaner: $contaner_id "
+      docker logs -t "$contaner_id" > /mnt/data/analytical/logs/docker/"${contaner_id}".log 2>&1
+      log "INFO" "Copying complete, moving to next contaner"
     done
 
   elif [ -d /srv/mergerfs/datapool1/Data/analytical/logs ]; then
+    log "DEBUG" "Running on host system, copying to shared folder"
     for contaner_id in "${contaner_ids[@]}"; do
-      docker logs -t "$contaner_id" > /srv/mergerfs/datapool1/Data/analytical/logs/"${contaner_id}".log 2>&1
+      log "INFO" "Copying contaner: $contaner_id "
+      docker logs -t "$contaner_id" > /srv/mergerfs/datapool1/Data/analytical/logs/docker/"${contaner_id}".log 2>&1
+      log "INFO" "Copying complete"
     done
 
   else
-    log "WARN" "Log save directory not found"
+    log "WARN" "Log copying directory not found"
   fi
 else
-  log "INFO" "No docker contaners detected"
+  log "INFO" "Docker not installed"
 fi
 
 
+log "INFO" "Finished with docker contaners"
 #===============================#
 #  COPYING CUSTOM BASH SCRIPTS  #
 #===============================#
+log "INFO" "Copying custom bash script logs"
 
 
-log "INFO" "Script Completed"
+bash_scripts=("update" "upgrade")
 
+for bash_script in "${bash_scripts[@]}"; do
+  if [ -x /usr/local/bin/"$bash_script" ]; then
+    log "INFO" "Copying: ${bash_script}r"
+    cat /var/log/"${bash_script}"r.log > /srv/mergerfs/datapool1/Data/analytical/logs/bash-scripts/"${bash_script}"r.log 2>&1
+    log "INFO" "Copying complete"
+  else 
+    log "INFO" "No custom scripts found"
+  fi
+done
+
+
+log "INFO" "Finished with custom bash scripts"
+#=================#
+#  SCRIPT ENDING  #
+#=================#
+log "INFO" "log-Downloader Script Completed"
